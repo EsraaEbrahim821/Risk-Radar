@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Risk Radar</title>
+<style>
+  :root{
+    --brand-dark:#080828;
+    --brand-dark-2:#0e0e3c;
+    --brand-dark-3:#131350;
+    --brand-primary:#4D88E8;
+    --brand-secondary:#40BDA9;
+    --brand-accent:#FFBC3A;
+    --brand-warning:#F26A44;
+    --brand-light:#EBF4FF;
+    --brand-white:#FFFFFF;
+    --brand-grey:rgba(235,244,255,0.14);
+    --brand-grey-soft:rgba(235,244,255,0.07);
+    --radius-lg:22px;
+    --radius-md:12px;
+    --radius-sm:8px;
+    --shadow-card:0 20px 50px rgba(2,2,20,0.55);
+  }
+
+  *{box-sizing:border-box;}
+
+  html,body{
+    margin:0;
+    padding:0;
+    height:100%;
+  }
+
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:
+      radial-gradient(1100px 620px at 12% -8%, rgba(77,136,232,0.20), transparent 58%),
+      radial-gradient(900px 520px at 108% 6%, rgba(64,189,169,0.16), transparent 55%),
+      radial-gradient(700px 500px at 50% 115%, rgba(255,188,58,0.08), transparent 60%),
+      var(--brand-dark);
+    color:var(--brand-light);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:28px 16px;
+  }
+
+  .game-shell{
+    width:100%;
+    max-width:600px;
+  }
+
+  /* Header (inside card) */
+  .header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding-bottom:18px;
+    margin-bottom:18px;
+    border-bottom:1px solid var(--brand-grey);
+  }
+
+  .logo{
+    height:32px;
+    width:auto;
+    display:block;
+  }
+
+  @media (max-width:480px){
+    .logo{height:25px;}
+  }
+
+  .header-tag{
+    font-size:11.5px;
+    letter-spacing:0.09em;
+    text-transform:uppercase;
+    color:var(--brand-secondary);
+    font-weight:700;
+    opacity:0.95;
+  }
+
+  /* Progress */
+  .progress-wrap{
+    margin:0 0 24px;
+  }
+
+  .progress-label{
+    display:flex;
+    justify-content:space-between;
+    font-size:12.5px;
+    color:var(--brand-light);
+    opacity:0.7;
+    margin-bottom:8px;
+    letter-spacing:0.02em;
+  }
+
+  .progress-track{
+    width:100%;
+    height:6px;
+    background:var(--brand-grey-soft);
+    border-radius:99px;
+    overflow:hidden;
+  }
+
+  .progress-fill{
+    height:100%;
+    background:linear-gradient(90deg, var(--brand-primary), var(--brand-secondary));
+    border-radius:99px;
+    transition:width 0.5s ease;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .progress-fill, .card, .btn, .screen, .radar-sweep, .radar-blip, .rank-card{transition:none !important; animation:none !important;}
+  }
+
+  /* Game card / screens */
+  .screen{
+    display:none;
+    flex-direction:column;
+    background:
+      linear-gradient(165deg, rgba(77,136,232,0.10), rgba(64,189,169,0.05) 45%, transparent 70%),
+      var(--brand-dark-2);
+    border:1px solid rgba(255,188,58,0.22);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow-card);
+    padding:26px 24px 28px;
+    animation:fadeIn 0.4s ease;
+    position:relative;
+    overflow:hidden;
+  }
+
+  .screen.active{
+    display:flex;
+  }
+
+  @media (max-width:480px){
+    .screen{padding:20px 18px 22px;}
+  }
+
+  @keyframes fadeIn{
+    from{opacity:0; transform:translateY(8px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+
+  .eyebrow{
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:0.09em;
+    text-transform:uppercase;
+    color:var(--brand-accent);
+    margin-bottom:8px;
+  }
+
+  h1{
+    font-size:32px;
+    line-height:1.12;
+    margin:0 0 8px;
+    color:var(--brand-white);
+    letter-spacing:-0.01em;
+  }
+
+  h2{
+    font-size:22px;
+    margin:0 0 6px;
+    color:var(--brand-white);
+  }
+
+  .subtitle{
+    font-size:16px;
+    color:var(--brand-secondary);
+    font-weight:600;
+    margin:0 0 20px;
+  }
+
+  .body-text{
+    font-size:15px;
+    line-height:1.65;
+    color:var(--brand-light);
+    opacity:0.88;
+    margin:0 0 20px;
+  }
+
+  /* Welcome hero */
+  .welcome-head{
+    text-align:center;
+    margin-bottom:6px;
+  }
+
+  /* Radar visual */
+  .radar-wrap{
+    width:168px;
+    height:168px;
+    margin:6px auto 20px;
+    position:relative;
+  }
+
+  .radar-glow{
+    position:absolute;
+    inset:-30px;
+    background:radial-gradient(circle, rgba(255,188,58,0.16), transparent 65%);
+    border-radius:50%;
+    pointer-events:none;
+  }
+
+  .radar-face{
+    position:absolute;
+    inset:0;
+    border-radius:50%;
+    background:
+      radial-gradient(circle at 50% 50%, rgba(77,136,232,0.14), transparent 70%),
+      var(--brand-dark);
+    border:1px solid rgba(64,189,169,0.35);
+    overflow:hidden;
+  }
+
+  .radar-ring{
+    position:absolute;
+    border-radius:50%;
+    border:1px solid rgba(235,244,255,0.14);
+  }
+  .radar-ring.r1{inset:14%;}
+  .radar-ring.r2{inset:30%;}
+  .radar-ring.r3{inset:46%;}
+
+  .radar-cross{
+    position:absolute;
+    background:rgba(235,244,255,0.10);
+  }
+  .radar-cross.h{left:0; right:0; top:50%; height:1px;}
+  .radar-cross.v{top:0; bottom:0; left:50%; width:1px;}
+
+  .radar-sweep{
+    position:absolute;
+    inset:0;
+    border-radius:50%;
+    background:conic-gradient(from 0deg, rgba(255,188,58,0.55), transparent 26%);
+    animation:radarSpin 4s linear infinite;
+  }
+
+  @keyframes radarSpin{
+    from{transform:rotate(0deg);}
+    to{transform:rotate(360deg);}
+  }
+
+  .radar-blip{
+    position:absolute;
+    width:7px;
+    height:7px;
+    border-radius:50%;
+    background:var(--brand-secondary);
+    box-shadow:0 0 8px 2px rgba(64,189,169,0.65);
+  }
+  .radar-blip.b1{top:28%; left:62%; background:var(--brand-accent); box-shadow:0 0 8px 2px rgba(255,188,58,0.65);}
+  .radar-blip.b2{top:58%; left:30%;}
+  .radar-blip.b3{top:70%; left:66%; background:var(--brand-warning); box-shadow:0 0 8px 2px rgba(242,106,68,0.6);}
+  .radar-blip.b4{top:38%; left:40%;}
+
+  .radar-center{
+    position:absolute;
+    top:50%; left:50%;
+    width:8px; height:8px;
+    margin:-4px 0 0 -4px;
+    border-radius:50%;
+    background:var(--brand-white);
+    box-shadow:0 0 10px 3px rgba(255,255,255,0.4);
+  }
+
+  /* Risk signal chips */
+  .chip-row{
+    display:flex;
+    gap:10px;
+    margin:0 0 22px;
+  }
+
+  .chip{
+    flex:1;
+    text-align:center;
+    background:var(--brand-dark-3);
+    border:1px solid var(--brand-grey);
+    border-radius:var(--radius-sm);
+    padding:10px 6px;
+  }
+
+  .chip .chip-dot{
+    width:7px;
+    height:7px;
+    border-radius:50%;
+    margin:0 auto 6px;
+  }
+
+  .chip.chip-impact .chip-dot{background:var(--brand-primary); box-shadow:0 0 6px 1px rgba(77,136,232,0.6);}
+  .chip.chip-trust .chip-dot{background:var(--brand-secondary); box-shadow:0 0 6px 1px rgba(64,189,169,0.6);}
+  .chip.chip-ownership .chip-dot{background:var(--brand-accent); box-shadow:0 0 6px 1px rgba(255,188,58,0.6);}
+
+  .chip-label{
+    font-size:11px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    font-weight:700;
+    color:var(--brand-light);
+    opacity:0.85;
+  }
+
+  /* Tag row (incident screen) */
+  .tag-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-top:14px;
+  }
+
+  .tag{
+    font-size:11.5px;
+    font-weight:600;
+    letter-spacing:0.03em;
+    padding:6px 11px;
+    border-radius:99px;
+    border:1px solid var(--brand-grey);
+    color:var(--brand-light);
+    opacity:0.85;
+    background:rgba(235,244,255,0.04);
+  }
+
+  .card-panel{
+    background:var(--brand-dark-3);
+    border:1px solid rgba(64,189,169,0.22);
+    border-radius:var(--radius-lg);
+    box-shadow:0 10px 26px rgba(0,0,0,0.3);
+    padding:20px;
+    margin-bottom:18px;
+  }
+
+  .case-label{
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--brand-primary);
+    font-weight:700;
+    margin-bottom:10px;
+  }
+
+  .case-text{
+    font-size:16px;
+    line-height:1.55;
+    color:var(--brand-white);
+  }
+
+  .instruction{
+    font-size:14px;
+    color:var(--brand-light);
+    opacity:0.72;
+    margin-bottom:16px;
+  }
+
+  .question-text{
+    font-size:17.5px;
+    font-weight:600;
+    color:var(--brand-white);
+    margin-bottom:16px;
+  }
+
+  /* Options */
+  .options{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    margin-bottom:8px;
+  }
+
+  .option{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    text-align:left;
+    background:var(--brand-dark-3);
+    border:1.5px solid var(--brand-grey);
+    border-radius:var(--radius-md);
+    padding:14px 16px;
+    color:var(--brand-light);
+    font-size:15px;
+    font-weight:500;
+    cursor:pointer;
+    min-height:52px;
+  }
+
+  .option .opt-letter{
+    flex:0 0 auto;
+    width:28px;
+    height:28px;
+    border-radius:50%;
+    background:var(--brand-grey-soft);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:700;
+    font-size:13px;
+    color:var(--brand-light);
+  }
+
+  .option:hover:not(.locked){
+    border-color:var(--brand-primary);
+  }
+
+  .option:focus-visible{
+    outline:3px solid var(--brand-primary);
+    outline-offset:2px;
+  }
+
+  .option.selected{
+    border-color:var(--brand-primary);
+    background:rgba(77,136,232,0.14);
+  }
+
+  .option.selected .opt-letter{
+    background:var(--brand-primary);
+    color:var(--brand-white);
+  }
+
+  .option.correct-answer{
+    border-color:var(--brand-secondary);
+    background:rgba(64,189,169,0.16);
+  }
+
+  .option.correct-answer .opt-letter{
+    background:var(--brand-secondary);
+    color:var(--brand-dark);
+  }
+
+  .option.wrong-answer{
+    border-color:var(--brand-warning);
+    background:rgba(242,106,68,0.14);
+  }
+
+  .option.wrong-answer .opt-letter{
+    background:var(--brand-warning);
+    color:var(--brand-white);
+  }
+
+  .option.locked{
+    cursor:default;
+  }
+
+  /* Feedback */
+  .feedback{
+    display:none;
+    border-radius:var(--radius-md);
+    padding:16px 18px;
+    margin-top:14px;
+    font-size:14.5px;
+    line-height:1.55;
+    border:1px solid var(--brand-grey);
+  }
+
+  .feedback.show{display:block;}
+
+  .feedback.is-correct{
+    border-color:var(--brand-secondary);
+    background:rgba(64,189,169,0.1);
+  }
+
+  .feedback.is-incorrect{
+    border-color:var(--brand-warning);
+    background:rgba(242,106,68,0.1);
+  }
+
+  .feedback strong{
+    display:block;
+    color:var(--brand-white);
+    margin-bottom:6px;
+    font-size:15px;
+  }
+
+  .feedback .explain{
+    opacity:0.85;
+  }
+
+  /* Buttons */
+  .btn{
+    appearance:none;
+    border:none;
+    border-radius:99px;
+    padding:16px 26px;
+    font-size:16px;
+    font-weight:700;
+    cursor:pointer;
+    min-height:52px;
+    font-family:inherit;
+    transition:transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+  }
+
+  .btn:active{
+    transform:scale(0.98);
+  }
+
+  .btn:focus-visible{
+    outline:3px solid var(--brand-accent);
+    outline-offset:2px;
+  }
+
+  .btn-primary{
+    background:linear-gradient(90deg, var(--brand-primary), var(--brand-secondary));
+    color:var(--brand-white);
+    box-shadow:0 10px 26px rgba(77,136,232,0.32);
+  }
+
+  .btn-primary:hover:not(:disabled){
+    filter:brightness(1.08);
+    box-shadow:0 12px 30px rgba(77,136,232,0.4);
+  }
+
+  .btn-primary:disabled{
+    opacity:0.35;
+    cursor:not-allowed;
+    box-shadow:none;
+  }
+
+  .btn-ghost{
+    background:transparent;
+    color:var(--brand-light);
+    border:1.5px solid var(--brand-grey);
+  }
+
+  .btn-ghost:hover{
+    border-color:var(--brand-accent);
+    color:var(--brand-accent);
+  }
+
+  .btn-row{
+    display:flex;
+    gap:12px;
+    margin-top:auto;
+    padding-top:22px;
+  }
+
+  .btn-row .btn-primary{flex:1;}
+
+  .btn-full{
+    width:100%;
+  }
+
+  /* Ranking cards */
+  .rank-list{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    margin-bottom:8px;
+  }
+
+  .rank-card{
+    position:relative;
+    display:flex;
+    align-items:flex-start;
+    gap:14px;
+    background:var(--brand-dark-3);
+    border:1.5px solid var(--brand-grey);
+    border-radius:var(--radius-md);
+    padding:15px 16px;
+    cursor:pointer;
+    min-height:56px;
+  }
+
+  .rank-card:focus-visible{
+    outline:3px solid var(--brand-primary);
+    outline-offset:2px;
+  }
+
+  .rank-card:hover:not(.ranked){
+    border-color:var(--brand-primary);
+  }
+
+  .rank-card.ranked{
+    border-color:var(--brand-accent);
+    background:rgba(255,188,58,0.09);
+    cursor:default;
+  }
+
+  .rank-badge{
+    flex:0 0 auto;
+    width:34px;
+    height:34px;
+    border-radius:50%;
+    background:var(--brand-grey-soft);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:800;
+    font-size:14px;
+    color:var(--brand-light);
+    opacity:0.5;
+    margin-top:1px;
+  }
+
+  .rank-card.ranked .rank-badge{
+    background:var(--brand-accent);
+    color:var(--brand-dark);
+    opacity:1;
+  }
+
+  .rank-body{
+    flex:1;
+    min-width:0;
+  }
+
+  .rank-label{
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:0.03em;
+    text-transform:uppercase;
+    color:var(--brand-secondary);
+    margin-bottom:4px;
+  }
+
+  .rank-text{
+    font-size:14.5px;
+    line-height:1.45;
+    color:var(--brand-light);
+  }
+
+  .rank-hint{
+    font-size:11.5px;
+    font-weight:600;
+    letter-spacing:0.03em;
+    text-transform:uppercase;
+    color:var(--brand-light);
+    opacity:0.4;
+    margin-top:6px;
+  }
+
+  .rank-card.ranked .rank-hint{
+    display:none;
+  }
+
+  .rank-helper{
+    font-size:13px;
+    color:var(--brand-light);
+    opacity:0.65;
+    margin-bottom:16px;
+  }
+
+  .rank-actions{
+    display:flex;
+    gap:10px;
+    margin-top:6px;
+    margin-bottom:6px;
+  }
+
+  .rank-actions .btn-ghost{
+    flex:0 0 auto;
+    padding:12px 18px;
+    font-size:14px;
+    min-height:44px;
+  }
+
+  /* Results */
+  .result-block{
+    margin-bottom:18px;
+  }
+
+  .result-block h3{
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:var(--brand-primary);
+    margin:0 0 12px;
+  }
+
+  .result-list{
+    list-style:none;
+    margin:0;
+    padding:0;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+
+  .result-item{
+    display:flex;
+    gap:12px;
+    align-items:flex-start;
+    background:var(--brand-dark-3);
+    border:1px solid var(--brand-grey);
+    border-radius:var(--radius-md);
+    padding:12px 14px;
+  }
+
+  .result-item .r-num{
+    flex:0 0 auto;
+    width:26px;
+    height:26px;
+    border-radius:50%;
+    background:var(--brand-grey-soft);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:800;
+    font-size:12.5px;
+  }
+
+  .result-item.yours .r-num{
+    background:var(--brand-primary);
+    color:var(--brand-white);
+  }
+
+  .result-item.recommended .r-num{
+    background:var(--brand-secondary);
+    color:var(--brand-dark);
+  }
+
+  .result-item .r-text{
+    font-size:14px;
+    line-height:1.5;
+  }
+
+  .result-item .r-reason{
+    display:block;
+    font-size:12.5px;
+    color:var(--brand-accent);
+    margin-top:4px;
+    opacity:0.95;
+  }
+
+  .score-card{
+    text-align:center;
+    background:
+      linear-gradient(160deg, rgba(77,136,232,0.18), rgba(64,189,169,0.12)),
+      var(--brand-dark-3);
+    border:1px solid rgba(255,188,58,0.28);
+    border-radius:var(--radius-lg);
+    padding:22px;
+    margin-bottom:20px;
+  }
+
+  .score-number{
+    font-size:42px;
+    font-weight:800;
+    color:var(--brand-white);
+    line-height:1;
+    margin-bottom:6px;
+  }
+
+  .score-number span{
+    font-size:21px;
+    opacity:0.6;
+    font-weight:600;
+  }
+
+  .score-insight{
+    font-size:14.5px;
+    color:var(--brand-light);
+    opacity:0.9;
+    margin-top:10px;
+  }
+
+  /* Final screen */
+  .final-hero{
+    text-align:center;
+    margin-bottom:8px;
+  }
+
+  .final-insight-card{
+    background:
+      linear-gradient(160deg, rgba(255,188,58,0.14), rgba(64,189,169,0.08)),
+      var(--brand-dark-3);
+    border:1px solid rgba(255,188,58,0.3);
+    border-radius:var(--radius-lg);
+    padding:20px;
+    margin-bottom:20px;
+  }
+
+  .final-insight-card .fi-label{
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--brand-accent);
+    font-weight:700;
+    margin-bottom:10px;
+  }
+
+  .final-insight-card .fi-text{
+    font-size:15px;
+    line-height:1.6;
+    color:var(--brand-white);
+  }
+
+  .takeaways{
+    list-style:none;
+    margin:0 0 24px;
+    padding:0;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+
+  .takeaways li{
+    display:flex;
+    gap:12px;
+    background:var(--brand-dark-3);
+    border:1px solid var(--brand-grey);
+    border-radius:var(--radius-md);
+    padding:14px 16px;
+    font-size:14px;
+    line-height:1.5;
+  }
+
+  .takeaways li .t-dot{
+    flex:0 0 auto;
+    width:8px;
+    height:8px;
+    margin-top:6px;
+    border-radius:50%;
+    background:var(--brand-accent);
+  }
+
+  .stat-row{
+    display:flex;
+    gap:12px;
+    margin-bottom:20px;
+  }
+
+  .stat-box{
+    flex:1;
+    background:var(--brand-dark-3);
+    border:1px solid var(--brand-grey);
+    border-radius:var(--radius-md);
+    padding:15px;
+    text-align:center;
+  }
+
+  .stat-box .stat-label{
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    color:var(--brand-primary);
+    margin-bottom:6px;
+  }
+
+  .stat-box .stat-value{
+    font-size:16.5px;
+    font-weight:700;
+    color:var(--brand-white);
+  }
+</style>
+</head>
+<body>
+<div class="game-shell">
+
+  <!-- SCREEN 0: WELCOME -->
+  <section class="screen active" id="screen-welcome">
+    <div class="header">
+      <svg class="logo" viewBox="0 0 99 33" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Skills Bank Logo">
+        <use href="#logo-mark"></use>
+      </svg>
+      <span class="header-tag">Accountability</span>
+    </div>
+
+    <div class="welcome-head">
+      <h1>Risk Radar</h1>
+      <p class="subtitle">Spot the risk. Own the follow-up.</p>
+    </div>
+
+    <div class="radar-wrap" aria-hidden="true">
+      <div class="radar-glow"></div>
+      <div class="radar-face">
+        <div class="radar-ring r1"></div>
+        <div class="radar-ring r2"></div>
+        <div class="radar-ring r3"></div>
+        <div class="radar-cross h"></div>
+        <div class="radar-cross v"></div>
+        <div class="radar-sweep"></div>
+        <div class="radar-blip b1"></div>
+        <div class="radar-blip b2"></div>
+        <div class="radar-blip b3"></div>
+        <div class="radar-blip b4"></div>
+        <div class="radar-center"></div>
+      </div>
+    </div>
+
+    <p class="body-text">
+      Some customer issues look small at first.<br>
+      Without ownership, they can damage trust and experience.<br>
+      Your mission is to judge the risk and decide what needs attention first.
+    </p>
+
+    <div class="chip-row">
+      <div class="chip chip-impact"><div class="chip-dot"></div><div class="chip-label">Impact</div></div>
+      <div class="chip chip-trust"><div class="chip-dot"></div><div class="chip-label">Trust</div></div>
+      <div class="chip chip-ownership"><div class="chip-dot"></div><div class="chip-label">Ownership</div></div>
+    </div>
+
+    <button class="btn btn-primary btn-full" id="btn-start">Start Risk Radar</button>
+  </section>
+
+  <!-- SCREEN 1: INCIDENT LEVEL CHECK -->
+  <section class="screen" id="screen-incident">
+    <div class="header">
+      <svg class="logo" viewBox="0 0 99 33" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Skills Bank Logo">
+        <use href="#logo-mark"></use>
+      </svg>
+      <span class="header-tag">Risk Radar</span>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-label"><span>Incident Level Check</span><span>Step 1 of 3</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:33%;"></div></div>
+    </div>
+
+    <h2>Incident Level Check</h2>
+    <p class="instruction">Read the case and choose the best classification.</p>
+
+    <div class="card-panel">
+      <div class="case-label">Risk Case</div>
+      <p class="case-text" id="incident-case-text"></p>
+      <div class="tag-row">
+        <span class="tag">Customer impact</span>
+        <span class="tag">Ownership gap</span>
+        <span class="tag">Digital trust</span>
+      </div>
+    </div>
+
+    <p class="question-text" id="incident-question-text"></p>
+    <div class="options" id="incident-options"></div>
+
+    <div class="feedback" id="incident-feedback">
+      <strong id="incident-feedback-title"></strong>
+      <span class="explain" id="incident-feedback-explain"></span>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btn-to-ranking" disabled>Continue to Risk Ranking</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: RISK RANKING -->
+  <section class="screen" id="screen-ranking">
+    <div class="header">
+      <svg class="logo" viewBox="0 0 99 33" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Skills Bank Logo">
+        <use href="#logo-mark"></use>
+      </svg>
+      <span class="header-tag">Risk Radar</span>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-label"><span>Risk Ranking</span><span>Step 2 of 3</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:66%;"></div></div>
+    </div>
+
+    <h2>Risk Ranking</h2>
+    <p class="instruction">Rank the situations from highest risk to lowest risk.</p>
+    <p class="rank-helper">Tap the cards in order. Your first tap is Rank 1, the highest risk.</p>
+
+    <div class="rank-list" id="rank-list"></div>
+
+    <div class="rank-actions">
+      <button class="btn btn-ghost" id="btn-reset-ranking">Reset Ranking</button>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btn-to-results" disabled>Compare with Risk Radar</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: RESULTS -->
+  <section class="screen" id="screen-results">
+    <div class="header">
+      <svg class="logo" viewBox="0 0 99 33" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Skills Bank Logo">
+        <use href="#logo-mark"></use>
+      </svg>
+      <span class="header-tag">Risk Radar</span>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-label"><span>Risk Radar Result</span><span>Step 3 of 3</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:100%;"></div></div>
+    </div>
+
+    <h2>Risk Radar Result</h2>
+
+    <div class="score-card">
+      <div class="score-number" id="score-number">0 <span>/ 5</span></div>
+      <div class="score-insight" id="score-insight"></div>
+    </div>
+
+    <div class="result-block">
+      <h3>Your Ranking</h3>
+      <ul class="result-list" id="your-ranking-list"></ul>
+    </div>
+
+    <div class="result-block">
+      <h3>Recommended Risk Radar Order</h3>
+      <ul class="result-list" id="recommended-ranking-list"></ul>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btn-to-final">See Final Insight</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 4: FINAL INSIGHT -->
+  <section class="screen" id="screen-final">
+    <div class="header">
+      <svg class="logo" viewBox="0 0 99 33" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Skills Bank Logo">
+        <use href="#logo-mark"></use>
+      </svg>
+      <span class="header-tag">Insight</span>
+    </div>
+
+    <div class="final-hero">
+      <h1 style="font-size:26px;">Your Risk Radar Insight</h1>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="stat-label">Incident Check</div>
+        <div class="stat-value">Serious incident</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Ranking Score</div>
+        <div class="stat-value" id="final-score">0 / 5</div>
+      </div>
+    </div>
+
+    <div class="final-insight-card">
+      <div class="fi-label">Final Insight</div>
+      <div class="fi-text" id="final-insight-text"></div>
+    </div>
+
+    <ul class="takeaways" id="final-takeaways"></ul>
+
+    <div class="btn-row">
+      <button class="btn btn-primary btn-full" id="btn-restart">Restart Activity</button>
+    </div>
+  </section>
+
+  <!-- hidden defs for reusable logo -->
+  <svg width="0" height="0" style="position:absolute;">
+    <defs>
+      <g id="logo-mark">
+        <path d="M31.7043 0.694367V8.00083C31.7043 8.10685 31.6167 8.1952 31.5073 8.1952H28.3776C28.2682 8.1952 28.185 8.10685 28.185 8.00083V4.1709C28.185 4.15765 28.1719 4.1444 28.1543 4.1444H24.2805C24.1754 4.1444 24.0879 4.05605 24.0879 3.95003V0.694367C24.0879 0.588349 24.1754 0.5 24.2805 0.5H31.5073C31.6167 0.5 31.7043 0.588349 31.7043 0.694367Z" fill="#EBF4FF"/>
+        <path d="M31.7043 12.648V32.1775C31.7043 32.3542 31.5599 32.5 31.3848 32.5H0.315161C0.140072 32.5 0 32.3542 0 32.1775V0.822473C0 0.645775 0.140072 0.5 0.315161 0.5H19.8333C20.0084 0.5 20.1484 0.645775 20.1484 0.822473V12.3299H31.3848C31.5599 12.3299 31.7043 12.4713 31.7043 12.648Z" fill="#EBF4FF"/>
+        <path d="M40.9531 15.0249C39.173 15.0249 37.7416 14.7952 36.659 14.3358V12.264C37.2718 12.4937 37.9298 12.6807 38.6331 12.825C39.3393 12.9693 40.0411 13.0415 40.7386 13.0415C41.8329 13.0415 42.6543 12.9119 43.2029 12.6527C43.7516 12.3936 44.0259 11.8767 44.0259 11.1022C44.0259 10.6281 43.9121 10.2482 43.6844 9.96252C43.4568 9.67391 43.0789 9.42506 42.5507 9.21597C42.0255 9.00982 41.3003 8.79189 40.3753 8.56219C38.8957 8.17345 37.8569 7.68017 37.2587 7.08234C36.6604 6.48746 36.3613 5.66581 36.3613 4.6174C36.3613 3.39524 36.802 2.4396 37.6833 1.75048C38.5675 1.06136 39.885 0.716797 41.6359 0.716797C42.4326 0.716797 43.1825 0.774223 43.8858 0.889077C44.592 1.00393 45.1435 1.13351 45.5404 1.27781V3.34518C44.4607 2.92994 43.2657 2.72232 41.9554 2.72232C40.9312 2.72232 40.1345 2.85779 39.5655 3.12872C38.9935 3.40261 38.7075 3.89883 38.7075 4.6174C38.7075 5.03264 38.8082 5.36984 39.0096 5.629C39.208 5.88816 39.5523 6.1105 40.0426 6.29603C40.5358 6.48451 41.2157 6.69361 42.0824 6.92331C43.2059 7.20897 44.0784 7.55059 44.7 7.94816C45.3186 8.34279 45.752 8.8022 46 9.3264C46.248 9.85061 46.3721 10.4425 46.3721 11.1022C46.3721 12.3244 45.9241 13.283 45.0283 13.978C44.1324 14.6759 42.774 15.0249 40.9531 15.0249Z" fill="#EBF4FF"/>
+        <path d="M48.6348 14.8088V0.933594H50.9635V7.31239L56.8114 0.933594H59.5034L54.4434 6.53492L59.7179 14.8088H57.2404L52.9901 8.0236L50.9635 10.2191V14.8088H48.6348Z" fill="#EBF4FF"/>
+        <path d="M61.9805 14.8088V0.933594H64.3048V14.8088H61.9805Z" fill="#EBF4FF"/>
+        <path d="M66.998 14.8088V0.933594H69.3267V12.9976H76.3697V14.8088H66.998Z" fill="#EBF4FF"/>
+        <path d="M78.2031 14.8088V0.933594H80.5318V12.9976H87.5792V14.8088H78.2031Z" fill="#EBF4FF"/>
+        <path d="M93.5761 15.0249C91.796 15.0249 90.3661 14.7952 89.2864 14.3358V12.264C89.8963 12.4937 90.5543 12.6807 91.2605 12.825C91.9638 12.9693 92.6642 13.0415 93.3616 13.0415C94.4588 13.0415 95.2818 12.9119 95.8304 12.6527C96.3761 12.3936 96.6489 11.8767 96.6489 11.1022C96.6489 10.6281 96.5351 10.2482 96.3075 9.96252C96.0799 9.67391 95.7034 9.42506 95.1782 9.21597C94.65 9.00982 93.9234 8.79189 92.9983 8.56219C91.5188 8.17345 90.4799 7.68017 89.8817 7.08234C89.2835 6.48746 88.9844 5.66581 88.9844 4.6174C88.9844 3.39524 89.4265 2.4396 90.3107 1.75048C91.192 1.06136 92.5081 0.716797 94.2589 0.716797C95.0556 0.716797 95.807 0.774223 96.5132 0.889077C97.2165 1.00393 97.768 1.13351 98.1678 1.27781V3.34518C97.0852 2.92994 95.8887 2.72232 94.5785 2.72232C93.5542 2.72232 92.7576 2.85779 92.1885 3.12872C91.6195 3.40261 91.3349 3.89883 91.3349 4.6174C91.3349 5.03264 91.4342 5.36984 91.6326 5.629C91.834 5.88816 92.1798 6.1105 92.67 6.29603C93.1603 6.48451 93.8402 6.69361 94.7098 6.92331C95.8333 7.20897 96.7044 7.55059 97.323 7.94816C97.9417 8.34279 98.3765 8.8022 98.6274 9.3264C98.8755 9.85061 98.9995 10.4425 98.9995 11.1022C98.9995 12.3244 98.5516 13.283 97.6557 13.978C96.7569 14.6759 95.397 15.0249 93.5761 15.0249Z" fill="#EBF4FF"/>
+        <path fill-rule="evenodd" clip-rule="evenodd" d="M36.791 32.4963V18.6211H43.4488C44.8145 18.6211 45.8256 18.945 46.4822 19.5929C47.1359 20.2379 47.4627 21.1493 47.4627 22.3273C47.4627 23.0754 47.3139 23.7041 47.0162 24.2136C46.7157 24.7231 46.3173 25.1074 45.8213 25.3665C46.4895 25.5521 47.0192 25.8863 47.4102 26.3693C47.8012 26.8493 47.9967 27.5561 47.9967 28.4897C47.9967 29.8414 47.6378 30.8471 46.9199 31.5068C46.1992 32.1665 45.1428 32.4963 43.7508 32.4963H36.791ZM39.1153 24.5493H43.1293C43.9113 24.5493 44.4702 24.3652 44.8057 23.9971C45.1413 23.632 45.3091 23.1401 45.3091 22.5217C45.3091 21.8031 45.1384 21.2686 44.797 20.9182C44.4526 20.5648 43.8121 20.3881 42.8754 20.3881H39.1153V24.5493ZM39.1153 30.7779H43.2562C44.082 30.7779 44.6876 30.6012 45.0728 30.2478C45.4579 29.8974 45.6505 29.2833 45.6505 28.4057C45.6505 27.6901 45.4609 27.1556 45.0815 26.8022C44.7051 26.4518 44.0193 26.2765 43.0242 26.2765H39.1153V30.7779Z" fill="#EBF4FF"/>
+        <path fill-rule="evenodd" clip-rule="evenodd" d="M49.1074 32.4963L54.3601 18.6211H56.9646L62.1735 32.4963H59.7791L58.4134 28.9226H52.885L51.5193 32.4963H49.1074ZM53.2483 27.1114H58.0326L55.6383 20.7547L53.2483 27.1114Z" fill="#EBF4FF"/>
+        <path d="M64.4551 32.4963V18.6211H66.508L73.6779 28.8342V18.6211H75.9847V32.4963H73.9362L66.7838 22.3052V32.4963H64.4551Z" fill="#EBF4FF"/>
+        <path d="M78.6992 32.4963V18.6211H81.0235V24.9999L86.8759 18.6211H89.5635L84.5034 24.2224L89.778 32.4963H87.3005L83.0546 25.7111L81.0235 27.9066V32.4963H78.6992Z" fill="#EBF4FF"/>
+      </g>
+    </defs>
+  </svg>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- DATA ---------- */
+
+  var activityInfo = {
+    title: "Risk Radar",
+    subtitle: "Spot the risk. Own the follow-up.",
+    finalInsight: "Accountability means spotting risk early, owning the follow-up, and preventing customer harm."
+  };
+
+  var incidentQuestion = {
+    caseText: "A customer reports that her mobile banking activation is pending for 5 days, and no team owns the follow-up.",
+    question: "What is this?",
+    options: [
+      { letter:"A", text:"Normal delay", correct:false },
+      { letter:"B", text:"Minor incident", correct:false },
+      { letter:"C", text:"Serious incident", correct:true },
+      { letter:"D", text:"Accident", correct:false }
+    ],
+    feedbackCorrect: "Good risk reading.",
+    feedbackIncorrect: "Close, but check the customer impact and ownership gap.",
+    explanation: "This is a serious incident because it may not yet be a full crisis, but it has a high chance of damaging trust, customer experience, and digital adoption."
+  };
+
+  // Note: "label" is a visual-only tag added for card scanning; it does not affect
+  // the statement text, correctRank, scoring, or comparison logic.
+  var riskCards = [
+    { id:1, label:"Group activation issue", text:"Several youth account customers cannot activate mobile banking after campus onboarding.", correctRank:3 },
+    { id:2, label:"Fee clarity concern", text:"One customer asks about unclear fees before completing account opening.", correctRank:5 },
+    { id:3, label:"Repeated OTP failure", text:"A repeated OTP failure is reported by multiple customers but logged as separate cases.", correctRank:1 },
+    { id:4, label:"Suspicious SMS risk", text:"A first-time digital user receives a suspicious SMS and asks the bank if it is real.", correctRank:4 },
+    { id:5, label:"Payment impact", text:"A small online seller misses a supplier payment because her app is still not verified.", correctRank:2 }
+  ];
+
+  var recommendedRanking = [
+    { rank:1, text:"A repeated OTP failure is reported by multiple customers but logged as separate cases.", reason:"Repeated customer impact is being hidden as separate cases. This needs fast ownership." },
+    { rank:2, text:"A small online seller misses a supplier payment because her app is still not verified.", reason:"There is direct customer harm and business impact." },
+    { rank:3, text:"Several youth account customers cannot activate mobile banking after campus onboarding.", reason:"A group of new customers is affected during a first banking experience." },
+    { rank:4, text:"A first-time digital user receives a suspicious SMS and asks the bank if it is real.", reason:"There is a safety and trust risk, but the customer asked before taking action." },
+    { rank:5, text:"One customer asks about unclear fees before completing account opening.", reason:"This is important, but it can still be prevented with clear explanation before harm happens." }
+  ];
+
+  var finalTakeaways = [
+    "Do not treat ownership gaps as normal delays.",
+    "Prioritize risk by customer impact and trust damage.",
+    "Escalate early when repeated issues are hidden as separate cases."
+  ];
+
+  /* ---------- STATE ---------- */
+
+  var state = {
+    incidentAnswered:false,
+    incidentCorrect:false,
+    ranking:[], // array of card ids in order tapped
+    score:0
+  };
+
+  /* ---------- ELEMENTS ---------- */
+
+  var screens = {
+    welcome: document.getElementById('screen-welcome'),
+    incident: document.getElementById('screen-incident'),
+    ranking: document.getElementById('screen-ranking'),
+    results: document.getElementById('screen-results'),
+    final: document.getElementById('screen-final')
+  };
+
+  function showScreen(name){
+    Object.keys(screens).forEach(function(k){
+      screens[k].classList.toggle('active', k === name);
+    });
+    window.scrollTo(0,0);
+  }
+
+  /* ---------- SCREEN 1: INCIDENT ---------- */
+
+  function renderIncident(){
+    document.getElementById('incident-case-text').textContent = incidentQuestion.caseText;
+    document.getElementById('incident-question-text').textContent = incidentQuestion.question;
+
+    var wrap = document.getElementById('incident-options');
+    wrap.innerHTML = '';
+
+    incidentQuestion.options.forEach(function(opt){
+      var btn = document.createElement('button');
+      btn.className = 'option';
+      btn.type = 'button';
+      btn.setAttribute('data-letter', opt.letter);
+      btn.innerHTML = '<span class="opt-letter">' + opt.letter + '</span><span>' + opt.text + '</span>';
+      btn.addEventListener('click', function(){ handleIncidentAnswer(opt, btn); });
+      wrap.appendChild(btn);
+    });
+
+    document.getElementById('incident-feedback').classList.remove('show','is-correct','is-incorrect');
+    document.getElementById('btn-to-ranking').disabled = true;
+  }
+
+  function handleIncidentAnswer(opt, btnEl){
+    if(state.incidentAnswered) return;
+    state.incidentAnswered = true;
+    state.incidentCorrect = opt.correct;
+
+    var allBtns = document.querySelectorAll('#incident-options .option');
+    allBtns.forEach(function(b){
+      b.classList.add('locked');
+      var letter = b.getAttribute('data-letter');
+      var match = incidentQuestion.options.filter(function(o){return o.letter===letter;})[0];
+      if(match.correct){
+        b.classList.add('correct-answer');
+      }
+      if(b === btnEl && !opt.correct){
+        b.classList.add('wrong-answer');
+      }
+      if(b === btnEl && opt.correct){
+        b.classList.add('selected');
+      }
+    });
+
+    var fb = document.getElementById('incident-feedback');
+    var title = document.getElementById('incident-feedback-title');
+    var explain = document.getElementById('incident-feedback-explain');
+
+    fb.classList.add('show');
+    if(opt.correct){
+      fb.classList.add('is-correct');
+      title.textContent = incidentQuestion.feedbackCorrect;
+    } else {
+      fb.classList.add('is-incorrect');
+      title.textContent = incidentQuestion.feedbackIncorrect;
+    }
+    explain.textContent = incidentQuestion.explanation;
+
+    document.getElementById('btn-to-ranking').disabled = false;
+  }
+
+  /* ---------- SCREEN 2: RANKING ---------- */
+
+  function renderRanking(){
+    var list = document.getElementById('rank-list');
+    list.innerHTML = '';
+
+    riskCards.forEach(function(card){
+      var el = document.createElement('div');
+      el.className = 'rank-card';
+      el.setAttribute('tabindex','0');
+      el.setAttribute('role','button');
+      el.setAttribute('data-id', card.id);
+      el.innerHTML =
+        '<span class="rank-badge">–</span>' +
+        '<span class="rank-body">' +
+          '<span class="rank-label">' + card.label + '</span>' +
+          '<span class="rank-text">' + card.text + '</span>' +
+          '<span class="rank-hint">Tap to rank</span>' +
+        '</span>';
+
+      el.addEventListener('click', function(){ handleCardTap(card.id, el); });
+      el.addEventListener('keydown', function(e){
+        if(e.key === 'Enter' || e.key === ' '){
+          e.preventDefault();
+          handleCardTap(card.id, el);
+        }
+      });
+
+      list.appendChild(el);
+    });
+
+    document.getElementById('btn-to-results').disabled = true;
+  }
+
+  function handleCardTap(id, el){
+    if(state.ranking.indexOf(id) !== -1) return;
+    if(state.ranking.length >= 5) return;
+
+    state.ranking.push(id);
+    var rankNum = state.ranking.length;
+    el.classList.add('ranked');
+    el.querySelector('.rank-badge').textContent = rankNum;
+
+    if(state.ranking.length === 5){
+      document.getElementById('btn-to-results').disabled = false;
+    }
+  }
+
+  function resetRanking(){
+    state.ranking = [];
+    renderRanking();
+  }
+
+  /* ---------- SCREEN 3: RESULTS ---------- */
+
+  function computeScore(){
+    var score = 0;
+    state.ranking.forEach(function(cardId, idx){
+      var actualRank = idx + 1;
+      var card = riskCards.filter(function(c){return c.id === cardId;})[0];
+      if(card && card.correctRank === actualRank){
+        score += 1;
+      }
+    });
+    return score;
+  }
+
+  function renderResults(){
+    state.score = computeScore();
+
+    document.getElementById('score-number').innerHTML = state.score + ' <span>/ 5</span>';
+
+    var insightEl = document.getElementById('score-insight');
+    if(state.score === 5){
+      insightEl.textContent = "Excellent. You prioritized risk based on customer impact and ownership.";
+    } else if(state.score === 3 || state.score === 4){
+      insightEl.textContent = "Good work. You are building your risk radar.";
+    } else {
+      insightEl.textContent = "Keep practicing. Risk grows when ownership is unclear.";
+    }
+
+    var yourList = document.getElementById('your-ranking-list');
+    yourList.innerHTML = '';
+    state.ranking.forEach(function(cardId, idx){
+      var card = riskCards.filter(function(c){return c.id === cardId;})[0];
+      var li = document.createElement('li');
+      li.className = 'result-item yours';
+      li.innerHTML = '<span class="r-num">' + (idx+1) + '</span><span class="r-text">' + card.text + '</span>';
+      yourList.appendChild(li);
+    });
+
+    var recList = document.getElementById('recommended-ranking-list');
+    recList.innerHTML = '';
+    recommendedRanking.forEach(function(item){
+      var li = document.createElement('li');
+      li.className = 'result-item recommended';
+      li.innerHTML = '<span class="r-num">' + item.rank + '</span><span class="r-text">' + item.text + '<span class="r-reason">' + item.reason + '</span></span>';
+      recList.appendChild(li);
+    });
+  }
+
+  /* ---------- SCREEN 4: FINAL ---------- */
+
+  function renderFinal(){
+    document.getElementById('final-score').textContent = state.score + ' / 5';
+    document.getElementById('final-insight-text').textContent = activityInfo.finalInsight;
+
+    var tk = document.getElementById('final-takeaways');
+    tk.innerHTML = '';
+    finalTakeaways.forEach(function(t){
+      var li = document.createElement('li');
+      li.innerHTML = '<span class="t-dot"></span><span>' + t + '</span>';
+      tk.appendChild(li);
+    });
+  }
+
+  /* ---------- RESTART ---------- */
+
+  function restartActivity(){
+    state.incidentAnswered = false;
+    state.incidentCorrect = false;
+    state.ranking = [];
+    state.score = 0;
+
+    renderIncident();
+    renderRanking();
+
+    showScreen('welcome');
+  }
+
+  /* ---------- WIRE UP ---------- */
+
+  document.getElementById('btn-start').addEventListener('click', function(){
+    renderIncident();
+    showScreen('incident');
+  });
+
+  document.getElementById('btn-to-ranking').addEventListener('click', function(){
+    renderRanking();
+    showScreen('ranking');
+  });
+
+  document.getElementById('btn-reset-ranking').addEventListener('click', resetRanking);
+
+  document.getElementById('btn-to-results').addEventListener('click', function(){
+    renderResults();
+    showScreen('results');
+  });
+
+  document.getElementById('btn-to-final').addEventListener('click', function(){
+    renderFinal();
+    showScreen('final');
+  });
+
+  document.getElementById('btn-restart').addEventListener('click', restartActivity);
+
+  /* ---------- INIT ---------- */
+  renderIncident();
+  renderRanking();
+  showScreen('welcome');
+
+})();
+</script>
+</body>
+</html>
